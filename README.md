@@ -215,6 +215,7 @@ preview; artifact JavaScript cannot read files, run shell commands, or invoke MC
 - Every turn keeps its version of the design. You can reopen any of them and copy or download the HTML.
 - Pick each chat's model, with its reasoning effort and fast mode. New chats start on fast Claude Opus 5.5, or on `FX0_MODEL` when it's set.
 - The agent can search the web and fetch pages for reference.
+- Use Google Fonts for English and Spanish designs. fx0 downloads and embeds Latin WOFF2 faces on the server, so previews and exported HTML need no font connections. Include a fallback font; failed or over-budget fonts use it.
 - Ask the agent to inspect its result: `screenshot_design` returns images of the published preview to the model, either the visible viewport or the full page in tiles. An optional `width` captures at that viewport width (320-1920 CSS px), so a design can be compared with a reference at the reference's own width rather than the preview's.
 - Start from one of ten `design.md` styles, or upload your own. The ten styles, and the one-line descriptions in the picker, come from VoltAgent's [awesome-design-md](https://github.com/VoltAgent/awesome-design-md), which you can browse at [getdesign.md](https://getdesign.md). Thanks to VoltAgent for publishing them.
 - Type a message before you sign in. The draft, images included, waits in the tab for 15 minutes while you sign in.
@@ -338,6 +339,21 @@ You can watch this happen. Open session diagnostics from the header to see the c
 
 Neon Postgres holds accounts, who owns each chat, finished turns and every design version ([`migrations/`](migrations)).
 
+## Google Fonts
+
+The agent can use a Google Fonts stylesheet in `<head>`, for example:
+
+```html
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap">
+<style>body { font-family: 'Inter', sans-serif; }</style>
+```
+
+fx0 resolves at most four stylesheet URLs and embeds their Latin WOFF2 faces before the design runs, including when copying or downloading a live or historical design. The model-written HTML stays small and editable. `@import` is supported too. The existing `FX0_REMOTE_IMAGES=0` switch also disables font downloads.
+
+Each stylesheet has a five-second total download deadline, at most 16 font files with four in flight, a 256 KiB per-file cap and a 512 KiB embedded-byte budget. The combined font CSS is capped at 768 KiB per rendered design. Font requests use HTTPS, stay on the expected Google origin at every redirect, and retain the public-IP and pinned-DNS checks. The preview's CSP remains `font-src data:` and `connect-src 'none'`.
+
+The shared Runtime Cache avoids repeated downloads; unavailable or over-budget faces fall back to the CSS font stack. Font-bearing preview HTML uses `no-store` rather than a revision-only ETag, so a reload can recover fonts without editing the design. Embedded faces use an unconditional CSS style, adding one when necessary; that insertion can require a full preview reload instead of a hot update. History preserves the design's HTML, not a snapshot of its external resources: after cache revalidation, Google's stylesheet may resolve to a different font version, just as a remote image can change. Successful exported fonts are embedded in the downloaded file; failed ones are removed rather than left as external links. Other writing systems and fully frozen resource history are outside this feature's scope.
+
 ## Run it locally
 
 You'll need Node.js 24 and three services:
@@ -380,6 +396,22 @@ npm run test:turns:integration    # needs local redis-server/redis-cli; no remot
 ```
 
 The auth and route tests mock Vercel, AI Gateway and both databases, so check a real sign-in and real billing on a deployment.
+
+## Diagnosing sign-outs
+
+Authentication diagnostics use `auth:request:*` and `auth:credential:*` events in runtime logs. Each API request gets a server-generated `request` ID. The UI also sends a document-local ID, prerender state and visibility; these are diagnostic hints, not proof of authentication or a shared browser profile.
+
+Fingerprints are 24 hexadecimal characters of HMAC-SHA-256, with a separate logging subkey derived from `SESSION_SECRET` and separate domains for users, logins, refresh tokens, cookies and pages. Missing or invalid key material produces `null`, never an unkeyed hash or the original value. Rotating `SESSION_SECRET` changes the fingerprints; older unkeyed tags cannot be compared directly with these tags. Logs remain pseudonymous operational data: restrict access, keep retention limited to operational needs, and do not publish production logs in public issues or PRs.
+
+- `auth:request:received` records keyed login, grant-cookie and refresh-token fingerprints on every wrapped request, including requests that do not renew.
+- `auth:credential:read`, `selected` and `publish` show whether Redis supplied a newer credential, a publication lost a race, or logout fenced it. `read_failed`, `invalid` and `publish_failed` identify recovery failures without exception contents.
+- `auth:request:response` records the selected token, status, whether the handler ran, and the final prepared grant-cookie header: `grantCookieAction`, `preparedGrantCookie` and `preparedRt`.
+
+Compare a response's `preparedRt` with later requests' `rt`. A matching `preparedGrantCookie` / `grantCookie` also confirms that exact sealed cookie returned. If a new generation returns and an old one later reappears, the logs establish a rollback or a different request context. If the new generation never returns, server logs alone cannot distinguish a lost response from browser cookie rejection or no further requests. Header preparation is not delivery or browser acceptance.
+
+`purpose` and `secPurpose` contain only recognized directives; `prerender: null` means unknown. Native navigation and iframe requests may have no UI page context. No plaintext tokens, cookies, authorization headers, query strings or exception details are logged.
+
+Pending publication binds both the prior sealed state and the token consumed by the exchange, so a differently sealed predecessor can be repaired without replaying it. The token commitment stays inside the encrypted pending cookie and is not logged. Older pending cookies lack that commitment: exact-state repair and an already-published successor still work, but ambiguous state changes return `503` with the pending credential preserved. Such older ambiguous grants may require signing in again; a different seal alone does not prove a newer token.
 
 ## Safety
 
