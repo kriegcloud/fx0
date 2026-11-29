@@ -31,7 +31,7 @@ const models = await fetch(`${baseUrl.replace(/\/$/, '')}/models`, {
   headers: { authorization: `Bearer ${apiKey}` }, signal: AbortSignal.timeout(10000),
 })
 if (!models.ok) throw new Error(`CLIProxyAPI model check failed (${models.status})`)
-const model = process.env.FX0_MODEL || 'gpt-6.1-sol'
+const model = process.env.FX0_MODEL || 'gpt-6.2-sol'
 if (!(await models.json()).data?.some(entry => entry.id === model)) throw new Error(`CLIProxyAPI does not advertise ${model}`)
 
 // Do not start two Redis writers or Postgres instances on the same data directory.

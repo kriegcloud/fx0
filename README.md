@@ -84,7 +84,7 @@ and config overrides remain server-only. CLIProxyAPI must already be running and
 into the subscriptions you want to use. Its existing service and configuration
 are managed separately from fx0.
 
-New chats default to **gpt-6.1-sol with medium reasoning**. The picker lists the
+New chats default to **gpt-6.2-sol with medium reasoning**. The picker lists the
 proxy's Claude, GPT, Grok, and supported direct Kimi language models and excludes dedicated image, video, and speech
 generation models. GPT reasoning choices are sent as OpenAI `reasoning_effort`; libfx's
 custom provider does not advertise them itself. Fast mode and Gateway's
@@ -133,7 +133,7 @@ Optional settings, supplied as environment variables or in `.env.local`:
 | `FX0_PROXY_TOKEN_FILE` | `~/.cli-proxy-api/client-token`; an explicit file must exist and be nonempty |
 | `FX0_PROXY_CONFIG` | `~/.cli-proxy-api/config.yaml` fallback; an explicit config takes precedence over the default token path |
 | `FX0_PROXY_API_KEY` | Optional server-only override; otherwise token file, then config |
-| `FX0_MODEL` | `gpt-6.1-sol` |
+| `FX0_MODEL` | `gpt-6.2-sol` |
 | `FX0_EFFORT` | `medium` |
 | `FX0_LOCAL_PORT` | `3000` |
 | `FX0_LOCAL_DATA_DIR` | `.local` |

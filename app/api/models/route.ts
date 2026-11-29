@@ -60,7 +60,7 @@ export async function GET() {
       .sort((a, b) => (b.released ?? 0) - (a.released ?? 0) || a.id.localeCompare(b.id))
       .map(({ id }) => id))]
     catalog.fast = [...new Set(catalog.fast)]
-    catalog.featured = localMode() ? ['gpt-6.1-sol', 'claude-opus-5-5', 'claude-sonnet-5-5', 'grok-4.7', 'kimi-k3.1-pro'].filter(id => catalog.models.includes(id)) : featuredModels(entries)
+    catalog.featured = localMode() ? ['gpt-6.2-sol', 'claude-opus-5-5', 'claude-sonnet-5-5', 'grok-4.7', 'kimi-k3.1-pro'].filter(id => catalog.models.includes(id)) : featuredModels(entries)
     cache = { at: Date.now(), catalog }
     return Response.json({ ...catalog, defaultModel }, SHARED)
   } catch {
