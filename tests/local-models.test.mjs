@@ -26,7 +26,7 @@ test('direct Kimi names retain exact IDs and cannot enable unrelated provider ro
 test('local catalog authenticates server-side, lists only advertised choices and preserves defaults', async (t) => {
   const previous = { ...process.env }
   t.after(() => { process.env = previous })
-  Object.assign(process.env, { FX0_LOCAL: '1', APP_URL: 'http://127.0.0.1:3000', FX0_MODEL: 'gpt-6.1-sol', FX0_PROXY_API_KEY: 'synthetic-key' })
+  Object.assign(process.env, { FX0_LOCAL: '1', APP_URL: 'http://127.0.0.1:3000', FX0_MODEL: 'gpt-6.2-sol', FX0_PROXY_API_KEY: 'synthetic-key' })
   delete process.env.VERCEL
   delete process.env.FX0_PROXY_BASE_URL
   let now = Date.now()
@@ -37,17 +37,17 @@ test('local catalog authenticates server-side, lists only advertised choices and
     assert.equal(init.headers.authorization, 'Bearer synthetic-key')
     return available ? Response.json({ data: [
       ...Object.keys(KIMI_MODELS).map(id => ({ id })),
-      { id: 'gpt-6.1-sol' }, { id: 'claude-opus-5-5' }, { id: 'grok-4.7' },
+      { id: 'gpt-6.2-sol' }, { id: 'claude-opus-5-5' }, { id: 'grok-4.7' },
       { id: 'gpt-image-1' }, { id: 'venice/kimi-k2' },
     ] }) : new Response(null, { status: 401 })
   })
   const response = await GET()
   assert.equal(response.status, 200)
   const catalog = await response.json()
-  assert.equal(catalog.defaultModel, 'gpt-6.1-sol')
+  assert.equal(catalog.defaultModel, 'gpt-6.2-sol')
   assert.equal(catalog.models.length, 15)
   assert.ok(catalog.featured.includes('kimi-k3.1-pro'))
-  assert.deepEqual(catalog.efforts, { 'gpt-6.1-sol': ['low', 'medium', 'high'] })
+  assert.deepEqual(catalog.efforts, { 'gpt-6.2-sol': ['low', 'medium', 'high'] })
   assert.deepEqual(catalog.fast, [])
   assert.equal(JSON.stringify(catalog).includes('synthetic-key'), false)
   await GET()

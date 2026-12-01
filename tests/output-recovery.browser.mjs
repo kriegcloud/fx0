@@ -15,7 +15,7 @@ const initial='<!doctype html><html><head><title>Recovery fixture</title></head>
 const chunk=(delta,finish_reason=null)=>`data: ${JSON.stringify({id:'fx0-fixture',object:'chat.completion.chunk',choices:[{index:0,delta,finish_reason}]})}\n\n`
 const tool=(name,args)=>chunk({tool_calls:[{index:0,id:'call_'+phase,type:'function',function:{name,arguments:JSON.stringify(args)}}]},'tool_calls')
 const proxy=createServer(async(req,res)=>{
- if(req.url==='/v1/models'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({data:[{id:'kimi-k3.1-pro'},{id:'gpt-6.1-sol'}]}))}
+ if(req.url==='/v1/models'){res.setHeader('content-type','application/json');return res.end(JSON.stringify({data:[{id:'kimi-k3.1-pro'},{id:'gpt-6.2-sol'}]}))}
  const chunks=[];for await(const x of req)chunks.push(x)
  const body=JSON.parse(Buffer.concat(chunks));requests.push({model:body.model,max_tokens:body.max_tokens,stream:body.stream})
  phase++
@@ -45,8 +45,8 @@ try{
  await cdp.call('Page.navigate',{url:base})
  // The server-rendered composer appears before hydration and model preferences.
  // Wait for its ready state before interacting so the first click is not lost.
- await until(()=>cdp.evaluate('!!document.querySelector("textarea") && !!document.querySelector(\'button[aria-label="Model: gpt-6.1-sol"][aria-busy="false"]\')'),'composer ready')
- await cdp.evaluate(`[...document.querySelectorAll('button')].find(x=>x.textContent.includes('gpt-6.1-sol')).click()`)
+ await until(()=>cdp.evaluate('!!document.querySelector("textarea") && !!document.querySelector(\'button[aria-label="Model: gpt-6.2-sol"][aria-busy="false"]\')'),'composer ready')
+ await cdp.evaluate(`[...document.querySelectorAll('button')].find(x=>x.textContent.includes('gpt-6.2-sol')).click()`)
  await until(()=>cdp.evaluate(`[...document.querySelectorAll('button')].some(x=>x.textContent.includes('Kimi K3.1 Pro'))`),'model selector')
  await cdp.evaluate(`[...document.querySelectorAll('button')].find(x=>x.textContent.includes('Kimi K3.1 Pro')).click()`)
  const submit=async text=>{
