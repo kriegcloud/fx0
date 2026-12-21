@@ -419,7 +419,7 @@ async function captureDesign(
   const emitting = performance.now()
   try {
     await emit(host, {
-      type: 'capture', cid, artifactRevision: revision, turnId,
+      type: 'capture', cid, artifactRevision: revision, turnId, toolCallId,
       ...(full ? { captureFull: true as const } : {}),
       ...(width ? { captureWidth: width } : {}),
     })
